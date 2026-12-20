@@ -13,7 +13,7 @@ const { LESSONS, CLASSIFY, DIALOGUE_VOICES, DEFAULT_VOICE } = ctx;
 const set = new Set();
 const norm = t => String(t ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
 const add = t => { const k = norm(t); if (k) set.add(k); };
-const firstCellSpeakable = c => c && /[a-z]{2}/i.test(c) && !c.includes('|');
+const firstCellSpeakable = c => c && /[a-z]{2}/i.test(c) && !c.includes('|') && !c.trim().startsWith('-');
 
 for (const L of LESSONS) {
   L.vocab.forEach(c => add(c.f));

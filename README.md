@@ -21,7 +21,7 @@ Progress is saved on the device. Use **Save backup** on the Blitz tab to keep a 
 
 ## Audio
 
-Clips are in `audio/`, listed in `audio/manifest.json`. They are recorded with two synthetic Basque voices, Maider and Antton, from HiTZ / Aholab (University of the Basque Country), in the Piper versions published by itzune on Hugging Face. In dialogues, Ane uses Maider's voice and Liam uses Antton's.
+Clips are in `audio/`, listed in `audio/manifest.json`. They are recorded with two synthetic Basque voices, Maider and Antton, from HiTZ / Aholab (University of the Basque Country), in the Piper versions published by itzune on Hugging Face (Apache-2.0 licence). In dialogues, Ane uses Maider's voice and Liam uses Antton's.
 
 To record clips after changing content (on a computer, from the repository folder):
 

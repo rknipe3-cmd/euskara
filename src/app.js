@@ -424,7 +424,7 @@ function secHtml(k, icon, title, sub, body) {
 }
 function tableHtml(s) {
   let h = `<div class="lsec"><div class="lsec-head">${escH(L(s.h))}</div><div class="lsec-body">${escH(L(s.body))}</div><table class="ltable"><thead><tr>${s.rows[0].map(c => `<th>${escH(L(c))}</th>`).join('')}</tr></thead><tbody>`;
-  s.rows.slice(1).forEach(r => { h += `<tr>${r.map((c, ci) => `<td>${ci === 0 ? `<span class="vga">${escH(c)}</span>${c && /[a-z]{2}/i.test(c) && !/\|/.test(c) ? ' ' + spkBtn(c) : ''}` : escH(L(c))}</td>`).join('')}</tr>`; });
+  s.rows.slice(1).forEach(r => { h += `<tr>${r.map((c, ci) => `<td>${ci === 0 ? `<span class="vga">${escH(c)}</span>${c && /[a-z]{2}/i.test(c) && !/\|/.test(c) && !c.trim().startsWith('-') ? ' ' + spkBtn(c) : ''}` : escH(L(c))}</td>`).join('')}</tr>`; });
   return h + '</tbody></table></div>';
 }
 function renderCourse() {
