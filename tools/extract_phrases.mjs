@@ -4,11 +4,11 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const src = ['data_course.js', 'data_drills.js', 'data_parse.js'].map(f => fs.readFileSync('src/' + f, 'utf8')).join('\n');
+const src = ['data_course.js', 'data_drills.js', 'data_parse.js', 'data_sayings.js'].map(f => fs.readFileSync('src/' + f, 'utf8')).join('\n');
 const ctx = {};
 vm.createContext(ctx);
 vm.runInContext(src.replace(/^const /gm, 'var '), ctx);
-const { LESSONS, CLASSIFY, DIALOGUE_VOICES, DEFAULT_VOICE } = ctx;
+const { LESSONS, CLASSIFY, DIALOGUE_VOICES, DEFAULT_VOICE, SAYINGS, ROOTS, PATTERN_TABLES } = ctx;
 
 const set = new Set();
 const norm = t => String(t ?? '').normalize('NFC').replace(/\s+/g, ' ').trim();
@@ -25,6 +25,7 @@ for (const L of LESSONS) {
   L.grammar.sections.forEach(s => s.rows.slice(1).forEach(r => { if (firstCellSpeakable(r[0])) add(r[0]); }));
 }
 CLASSIFY.forEach(c => add(c.eu));
+[...SAYINGS, ...ROOTS].forEach(c => add(c.f));
 
 const list = [...set].sort((a, b) => a.localeCompare(b, 'eu'));
 fs.writeFileSync('phrases.json', JSON.stringify(list, null, 1) + '\n');

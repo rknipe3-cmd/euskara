@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 
 shell = (SRC / "shell.html").read_text("utf-8")
-data = "\n".join((SRC / f).read_text("utf-8") for f in ["data_course.js", "data_drills.js", "data_parse.js"])
+data = "\n".join((SRC / f).read_text("utf-8") for f in ["data_course.js", "data_drills.js", "data_parse.js", "data_sayings.js"])
 html = (shell
         .replace("/*FONTS*/", (SRC / "fonts.css").read_text("utf-8"))
         .replace("/*STYLE*/", (SRC / "style.css").read_text("utf-8"))

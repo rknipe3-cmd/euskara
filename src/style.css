@@ -290,3 +290,6 @@ button{cursor:pointer;font-family:var(--bd)}
 
 .wkd.dn{opacity:.55}
 .wkd.dn div:first-child{color:var(--gn)}
+
+.ui-w{display:flex;flex-wrap:wrap;gap:.3rem;margin:.4rem 0}
+.ui-c{border:1px solid var(--b2);border-radius:3px;padding:.15rem .4rem}

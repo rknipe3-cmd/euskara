@@ -51,6 +51,11 @@ const UI = {
   endingsKey:'What the endings mark|Qué marcan las terminaciones',
   noAudio:'No recording for this one yet.|Aún no hay grabación para esto.', noAudioDlg:'Dialogue audio isn\'t recorded yet.|El audio del diálogo aún no está grabado.',
   week:'Week|Semana', wordByWord:'Word by word|Palabra por palabra',
+  sayings:'Sayings and patterns|Refranes y patrones', sayingsSub:'Proverbs, surnames, word-building|Refranes, apellidos, formación de palabras',
+  sayingsIntro:'Proverbs, famous lines and word patterns. Tap 🔍 for a breakdown. These are also in your Blitz and in Cards.|Refranes, frases célebres y patrones. Toca 🔍 para ver el análisis. También están en tu Blitz y en Fichas.',
+  rootsHead:'Surnames and place names are vocabulary|Los apellidos y topónimos son vocabulario', sayDeck:'Sayings|Refranes', rootsDeck:'Roots|Raíces',
+  useIt:'<strong>Use it:</strong> also write three sentences of your own using these earlier words. Producing words is what makes them stick.|<strong>Úsalas:</strong> escribe también tres frases tuyas con estas palabras anteriores. Producirlas es lo que hace que se queden.',
+  otherWords:'⟳ other words|⟳ otras palabras',
 };
 function t(k, vars) {
   let s = L(UI[k] || k);
@@ -188,7 +193,10 @@ function blitzPool() {
     if (n % 5 === 0 && ei < ends.length) items.push(ends[ei++]);
     if (n % 6 === 0 && ci < cls.length) items.push(cls[ci++]);
     if (n % 8 === 0 && pi < parses.length) items.push(parses[pi++]);
-  }));
+  }) || (Ls.w === 2 && [...ROOTS, ...SAYINGS].forEach(c => {
+    const id = 'v:' + audioKey(c.f);
+    if (!seen.has(id)) { seen.add(id); items.push({id, kind: 'vocab', f: c.f, g: c.g, n: c.n || '', w: 2}); }
+  })));
   while (ei < ends.length) items.push(ends[ei++]);
   while (ci < cls.length) items.push(cls[ci++]);
   while (pi < parses.length) items.push(parses[pi++]);
@@ -255,6 +263,8 @@ function pickFormat(it) {
   const opts = ['ie', 'ie', 'ei'];
   if (hasClip(it.f)) opts.push('hear', 'hear');
   if (it.f.length > 40) return hasClip(it.f) && Math.random() < .5 ? 'hear' : 'ie';
+  const s = BZ.srs[it.id];
+  if (s && s.b >= 2 && Math.random() < .6) return 'ei';   // words you know: make you produce them
   return opts[Math.floor(Math.random() * opts.length)];
 }
 function mcOptions(it) {
@@ -460,7 +470,7 @@ function renderCourse() {
       <div class="bz-row" style="margin:.3rem 0 .1rem"><button class="bz-go" style="margin:0;flex:1" onclick="courseDone()">${t('dayDone', {n: PROG.day})}</button>${PROG.day > 1 ? `<button class="dbt" onclick="courseUndo()">${t('undo')}</button>` : ''}</div></div>`;
   }
   if (!Ls) {
-    h += `<div class="lcard"><div class="lcard-title">${t('comingSoon')}</div><div class="btx">${escH(L(o.grammar))}.<br><br>${t('comingTxt')}</div></div>` + outlineHtml(w);
+    h += `<div class="lcard"><div class="lcard-title">${t('comingSoon')}</div><div class="btx">${escH(L(o.grammar))}.<br><br>${t('comingTxt')}</div></div>` + sayingsSecHtml() + outlineHtml(w);
     el.innerHTML = h; return;
   }
   h += `<div class="sl">${t('weekPlan')}</div><div class="wkp">${DAY_PLAN.map((d, i) => { const n = (w - 1) * 7 + i + 1, done = n < PROG.day; return `<div class="wkd${n === PROG.day ? ' on' : ''}${done ? ' dn' : ''}"${d.sec ? ` onclick="openSec('${d.sec}')"` : ''}><div>${done ? '✓ ' : ''}${escH(L(d.d))}</div><div>${escH(L(d.task))}</div></div>`; }).join('')}</div>`;
@@ -496,6 +506,7 @@ function renderCourse() {
     <div class="cno" id="wc${w}" style="margin:-.4rem 0 .6rem">${wc} ${t('words')}</div>
     <div class="lsec-head">${t('checkFinish')}</div><ul class="cl">${W.checklist.map(p => `<li>${escH(L(p))}</li>`).join('')}</ul>
     <button class="dbt${CRS.showM[wk] ? ' on' : ''}" onclick="toggleKey('showM','${wk}')">${CRS.showM[wk] ? t('hideModel') : t('showModel')}</button>`;
+  wb += useItHtml(w);
   if (CRS.showM[wk]) wb += `<div class="mdl"><div class="vga">${escH(W.model)} ${spkBtn(W.model)}</div><div class="ven" style="margin-top:.5rem">${escH(L(W.modelTr))}</div></div>`;
   h += secHtml('writing', '✍️', t('writing'), escH(L(W.type)), wb);
   // Speaking
@@ -513,8 +524,25 @@ function renderCourse() {
   }
   h += secHtml('speaking', '🗣', t('speaking'), '', sb);
   h += secHtml('quiz', '✅', t('quiz'), t('qN', {n: Ls.quiz.length}), '<div style="margin-top:.5rem">' + mcqHtml('q' + w, Ls.quiz) + '</div>');
-  h += `<div class="cno" style="text-align:center;margin:1rem 0 .3rem">${t('unreviewed')}</div>` + outlineHtml(w);
+  h += sayingsSecHtml() + `<div class="cno" style="text-align:center;margin:1rem 0 .3rem">${t('unreviewed')}</div>` + outlineHtml(w);
   el.innerHTML = h;
+}
+function useItHtml(w) {
+  CRS.useIt = CRS.useIt || {};
+  if (!CRS.useIt[w]) {
+    const prev = LESSONS.filter(x => x.w < w).flatMap(x => x.vocab);
+    const src = (prev.length ? prev : LESSONS.find(x => x.w === w).vocab).filter(c => c.f.length <= 22 && !/[?]/.test(c.f));
+    CRS.useIt[w] = shuffle(src).slice(0, 5);
+  }
+  return `<div class="pno" style="margin:.2rem 0 .7rem">${t('useIt')}<div class="ui-w">${CRS.useIt[w].map(c => `<span class="ui-c"><span class="vga">${escH(c.f)}</span> <span class="ven" style="display:inline">${escH(L(c.g))}</span></span>`).join('')}</div><button class="shu" onclick="CRS.useIt[${w}]=null;renderCourse()">${t('otherWords')}</button></div>`;
+}
+function sayingsSecHtml() {
+  let b = `<div class="cno" style="margin:.5rem 0">${t('sayingsIntro')}</div>`;
+  SAYINGS.forEach(c => b += `<p style="margin:.4rem 0 .6rem"><span class="vga">${escH(c.f)}</span> ${spkBtn(c.f)} ${parseBtn(c.f)}<br><span class="ven">${escH(L(c.g))}${c.n ? ' · ' + escH(L(c.n)) : ''}</span>${parseHtml(c.f)}</p>`);
+  b += `<div class="lsec-head" style="margin-top:.8rem">${t('rootsHead')}</div><div class="vl">`;
+  ROOTS.forEach(c => b += `<div class="vli"><span class="vga">${escH(c.f)}</span> ${spkBtn(c.f)}<span class="ven">${escH(L(c.g))} · ${escH(L(c.n))}</span></div>`);
+  b += '</div>' + PATTERN_TABLES.map(tableHtml).join('');
+  return secHtml('sayings', '📜', t('sayings'), t('sayingsSub'), b);
 }
 function outlineHtml(cur) {
   return `<div class="sl">${t('theCourse')}</div><div class="co">` + COURSE_OUTLINE.map(o => `<div class="co-r${o.w === cur ? ' on' : ''}" onclick="CRS.w=${o.w};CRS.open={};renderCourse();window.scrollTo(0,0)"><span class="co-w">${o.w}</span><span class="co-t">${escH(L(o.topic))}<span class="ven">${escH(L(o.grammar))}</span></span><span class="co-s">${LESSONS.some(x => x.w === o.w) ? '●' : '○'}</span></div>`).join('') + '</div>';
@@ -525,13 +553,15 @@ let CARD = {dk: null, i: 0, flip: false, dir: 'eu', order: null};
 function renderCards() {
   const el = document.getElementById('page-cards');
   if (CARD.dk === null) CARD.dk = Math.min(courseWeekToday(), LESSONS[LESSONS.length - 1].w);
+  const special = {say: SAYINGS, roots: ROOTS};
   const Ls = LESSONS.find(x => x.w === CARD.dk) || LESSONS[0];
-  const cards = CARD.order || Ls.vocab, c = cards[CARD.i % cards.length];
+  const deckCards = special[CARD.dk] || Ls.vocab;
+  const cards = CARD.order || deckCards, c = cards[CARD.i % cards.length];
   const front = CARD.dir === 'eu' ? `<div class="bz-ir">${escH(c.f)}</div>` : `<div class="bz-en" style="font-size:1.2rem">${escH(L(c.g))}</div>`;
   const backS = CARD.dir === 'eu' ? `<div class="bz-en">${escH(L(c.g))}</div>` : `<div class="bz-ir">${escH(c.f)}</div>`;
   const lang = LANG === 'es' ? 'ES' : 'EN';
-  el.innerHTML = `<div class="sl">${t('deck')}</div><div class="bz-row" style="margin-top:0">${LESSONS.map(x => `<button class="dbt${x.w === Ls.w ? ' on' : ''}" onclick="CARD.dk=${x.w};CARD.i=0;CARD.flip=false;CARD.order=null;renderCards()">${t('week')} ${x.w}: ${escH(L(COURSE_OUTLINE[x.w - 1].topic))}</button>`).join('')}</div>
-    <div class="bz-row"><button class="dbt${CARD.dir === 'eu' ? ' on' : ''}" onclick="CARD.dir='eu';CARD.flip=false;renderCards()">${t('dirEu', {l: lang})}</button><button class="dbt${CARD.dir !== 'eu' ? ' on' : ''}" onclick="CARD.dir='l';CARD.flip=false;renderCards()">${t('dirL', {l: lang})}</button><button class="dbt" onclick="CARD.order=shuffle(LESSONS.find(x=>x.w===CARD.dk).vocab);CARD.i=0;CARD.flip=false;renderCards()">${t('shuffleL')}</button></div>
+  el.innerHTML = `<div class="sl">${t('deck')}</div><div class="bz-row" style="margin-top:0">${LESSONS.map(x => `<button class="dbt${x.w === CARD.dk ? ' on' : ''}" onclick="CARD.dk=${x.w};CARD.i=0;CARD.flip=false;CARD.order=null;renderCards()">${t('week')} ${x.w}: ${escH(L(COURSE_OUTLINE[x.w - 1].topic))}</button>`).join('')}${[['say', 'sayDeck'], ['roots', 'rootsDeck']].map(([k, l]) => `<button class="dbt${CARD.dk === k ? ' on' : ''}" onclick="CARD.dk='${k}';CARD.i=0;CARD.flip=false;CARD.order=null;renderCards()">📜 ${t(l)}</button>`).join('')}</div>
+    <div class="bz-row"><button class="dbt${CARD.dir === 'eu' ? ' on' : ''}" onclick="CARD.dir='eu';CARD.flip=false;renderCards()">${t('dirEu', {l: lang})}</button><button class="dbt${CARD.dir !== 'eu' ? ' on' : ''}" onclick="CARD.dir='l';CARD.flip=false;renderCards()">${t('dirL', {l: lang})}</button><button class="dbt" onclick="CARD.order=shuffle(({say:SAYINGS,roots:ROOTS})[CARD.dk]||LESSONS.find(x=>x.w===CARD.dk).vocab);CARD.i=0;CARD.flip=false;renderCards()">${t('shuffleL')}</button></div>
     <div class="bz-card" style="margin-top:.8rem;cursor:pointer" onclick="CARD.flip=!CARD.flip;renderCards();if(CARD.flip)playQuiet(${JSON.stringify(c.f).replace(/"/g, '&quot;')})">
       <div class="cch">${CARD.i % cards.length + 1} / ${cards.length}</div>${front}${CARD.flip ? `<div style="margin-top:.6rem">${backS}${c.n ? `<div class="cno">${escH(L(c.n))}</div>` : ''}</div>` : `<div class="cno" style="margin-top:.8rem">${t('tapReveal')}</div>`}</div>
     <div class="bz-row" style="justify-content:space-between"><button class="dbt" onclick="CARD.i=(CARD.i-1+${cards.length})%${cards.length};CARD.flip=false;renderCards()">${t('prev')}</button>${spkBtn(c.f)}<button class="dbt on" onclick="CARD.i=(CARD.i+1)%${cards.length};CARD.flip=false;renderCards()">${t('next')}</button></div>`;
