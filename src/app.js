@@ -10,7 +10,9 @@ function L(s) {
 const UI = {
   course:'Course|Curso', blitz:'Blitz|Blitz', cards:'Cards|Fichas', tables:'Tables|Tablas',
   sub:'Basque study tool|Herramienta para aprender euskera',
-  weekOf:'Week {w} of {n}|Semana {w} de {n}', phase:'Phase|Fase', thisWeek:'this week|esta semana', to:'to|al',
+  weekOf:'Week {w} of {n}|Semana {w} de {n}', phase:'Phase|Fase', here:'you\'re here|estás aquí',
+  dayHead:'Day {n} · week {w}, day {d}|Día {n} · semana {w}, día {d}', dayDone:'✓ Day {n} done|✓ Día {n} hecho', undo:'↶ undo|↶ deshacer', doneToast:'Day {n} done. Oso ondo!|Día {n} hecho. Oso ondo!',
+  onSched:'on schedule|al día', ahead:'{n} days ahead|{n} días por delante', behind:'{n} days behind schedule|{n} días de retraso', dayOfN:'Day {n} of {t}|Día {n} de {t}',
   startsMon:'Week 1 starts Monday {d}. You can start the Blitz now.|La semana 1 empieza el lunes {d}. Puedes empezar el Blitz ya.',
   today:'Today|Hoy', blitzLine:'your daily vocabulary and drills|tu vocabulario y ejercicios diarios',
   listen:'Listening or speaking|Escuchar o hablar', weekPlan:'Week plan|Plan semanal',
@@ -376,7 +378,22 @@ function renderBlitzDone(el) {
 
 // ══ COURSE ════════════════════════════════════════════════════════════════════
 let CRS = {w: null, open: {}, ans: {}, showT: {}, showEn: {}, showM: {}, pz: {}};
-function courseWeekToday() { return Math.max(1, Math.min(WEEKS, Math.floor(daysBetween(COURSE_START, todayStr()) / 7) + 1)); }
+// Course progress: which day you're on, saved on the device (and in backups).
+const PROG_KEY = 'eu_course_v1', LAST_DAY = WEEKS * 7;
+let PROG = load(PROG_KEY, null) || {day: 1, done: {}};
+function progWeek() { return Math.min(WEEKS, Math.ceil(PROG.day / 7)); }
+function courseWeekToday() { return progWeek(); }
+function courseDone() {
+  const d = PROG.day;
+  PROG.done[d] = todayStr(); PROG.day = Math.min(d + 1, LAST_DAY); store(PROG_KEY, PROG);
+  CRS.w = progWeek(); CRS.open = {}; renderCourse(); window.scrollTo(0, 0); toastMsg(t('doneToast', {n: d}));
+}
+function courseUndo() { if (PROG.day <= 1) return; PROG.day--; delete PROG.done[PROG.day]; store(PROG_KEY, PROG); CRS.w = progWeek(); renderCourse(); }
+function paceHtml() {
+  const td = todayStr(); if (td < COURSE_START) return '';
+  const diff = (PROG.day - 1) - daysBetween(COURSE_START, td);
+  return `<div class="cw-exam">${t('dayOfN', {n: PROG.day, t: LAST_DAY})} · ${diff === 0 ? t('onSched') : diff > 0 ? t('ahead', {n: diff}) : t('behind', {n: -diff})}</div>`;
+}
 function courseWeekNav(d) { CRS.w = Math.max(1, Math.min(WEEKS, CRS.w + d)); CRS.open = {}; renderCourse(); window.scrollTo(0, 0); }
 function toggleSec(k) { CRS.open[k] = !CRS.open[k]; renderCourse(); }
 function toggleKey(o, k) { CRS[o][k] = !CRS[o][k]; renderCourse(); }
@@ -429,24 +446,24 @@ function tableHtml(s) {
 }
 function renderCourse() {
   const el = document.getElementById('page-plan');
-  if (CRS.w === null) CRS.w = courseWeekToday();
+  if (CRS.w === null) CRS.w = progWeek();
   const w = CRS.w, o = COURSE_OUTLINE[w - 1], Ls = LESSONS.find(x => x.w === w);
-  const td = todayStr(), ws = addDays(COURSE_START, (w - 1) * 7), we = addDays(ws, 6), isNow = td >= ws && td <= we;
+  const isNow = w === progWeek(), dIdx = (PROG.day - 1) % 7, dp = DAY_PLAN[dIdx];
   let h = `<div class="cw-nav"><button class="nbt" onclick="courseWeekNav(-1)" ${w === 1 ? 'disabled' : ''}>←</button>
-    <div style="flex:1;text-align:center"><div class="cw-k">${t('weekOf', {w, n: WEEKS})} · ${t('phase')} ${o.phase}${isNow ? ' · ' + t('thisWeek') : ''}</div><div class="cw-t">${escH(o.eu)}</div><div class="cw-s">${escH(L(o.topic))} · ${fmtDay(ws)} ${t('to')} ${fmtDay(we)}</div></div>
-    <button class="nbt" onclick="courseWeekNav(1)" ${w === WEEKS ? 'disabled' : ''}>→</button></div>`;
-  const before = td < COURSE_START, dow = (parseDay(td).getDay() + 6) % 7, dp = before ? DAY_PLAN[0] : DAY_PLAN[dow];
-  if (isNow || (w === 1 && before)) {
-    h += `<div class="sl">${before ? t('startsMon', {d: fmtDay(COURSE_START)}) : t('today') + ' · ' + L(dp.d)}</div><div class="td">
+    <div style="flex:1;text-align:center"><div class="cw-k">${t('weekOf', {w, n: WEEKS})} · ${t('phase')} ${o.phase}${isNow ? ' · ' + t('here') : ''}</div><div class="cw-t">${escH(o.eu)}</div><div class="cw-s">${escH(L(o.topic))}</div></div>
+    <button class="nbt" onclick="courseWeekNav(1)" ${w === WEEKS ? 'disabled' : ''}>→</button></div>` + paceHtml();
+  if (isNow) {
+    h += `<div class="sl">${t('dayHead', {n: PROG.day, w, d: dIdx + 1})}</div><div class="td">
       <div class="brow" onclick="goTab('blitz')"><div class="bpil pb">10m</div><div class="btx"><b>Blitz</b>: ${t('blitzLine')} →</div></div>
       <div class="brow"${Ls && dp.sec ? ` onclick="openSec('${dp.sec}')"` : ''}><div class="bpil pg">${dp.sec ? '15m' : '·'}</div><div class="btx"><b>${escH(L(dp.task))}</b>: ${escH(L(dp.note))}${Ls && dp.sec ? ' →' : ''}</div></div>
-      ${dp.sec ? `<div class="brow"><div class="bpil pt">5m</div><div class="btx"><b>${t('listen')}</b>: ${escH(L(LISTENING_NOTE))}</div></div>` : ''}</div>`;
+      ${dp.sec ? `<div class="brow"><div class="bpil pt">5m</div><div class="btx"><b>${t('listen')}</b>: ${escH(L(LISTENING_NOTE))}</div></div>` : ''}
+      <div class="bz-row" style="margin:.3rem 0 .1rem"><button class="bz-go" style="margin:0;flex:1" onclick="courseDone()">${t('dayDone', {n: PROG.day})}</button>${PROG.day > 1 ? `<button class="dbt" onclick="courseUndo()">${t('undo')}</button>` : ''}</div></div>`;
   }
   if (!Ls) {
     h += `<div class="lcard"><div class="lcard-title">${t('comingSoon')}</div><div class="btx">${escH(L(o.grammar))}.<br><br>${t('comingTxt')}</div></div>` + outlineHtml(w);
     el.innerHTML = h; return;
   }
-  h += `<div class="sl">${t('weekPlan')}</div><div class="wkp">${DAY_PLAN.map((d, i) => `<div class="wkd${isNow && i === dow ? ' on' : ''}"${d.sec ? ` onclick="openSec('${d.sec}')"` : ''}><div>${escH(L(d.d))}</div><div>${escH(L(d.task))}</div></div>`).join('')}</div>`;
+  h += `<div class="sl">${t('weekPlan')}</div><div class="wkp">${DAY_PLAN.map((d, i) => { const n = (w - 1) * 7 + i + 1, done = n < PROG.day; return `<div class="wkd${n === PROG.day ? ' on' : ''}${done ? ' dn' : ''}"${d.sec ? ` onclick="openSec('${d.sec}')"` : ''}><div>${done ? '✓ ' : ''}${escH(L(d.d))}</div><div>${escH(L(d.task))}</div></div>`; }).join('')}</div>`;
   h += `<div class="sl">${escH(Ls.title)} · ${escH(L(Ls.sub))}</div>`;
   // Grammar
   const g = Ls.grammar;

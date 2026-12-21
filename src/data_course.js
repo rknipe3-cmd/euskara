@@ -31,13 +31,13 @@ const COURSE_OUTLINE = [
 
 // 30 minutes a day: Blitz 10, lesson 15, listening or speaking 5.
 const DAY_PLAN = [
-  {d:'Mon|Lun', task:'Grammar note|Gramática', sec:'grammar', note:'Read it twice, then do the drills in Blitz.|Léela dos veces y haz los ejercicios del Blitz.'},
-  {d:'Tue|Mar', task:'Dialogue|Diálogo', sec:'dialogue', note:'Listen without the text first, answer, then listen again reading along.|Escucha primero sin el texto, responde y vuelve a escuchar leyendo.'},
-  {d:'Wed|Mié', task:'Reading|Lectura', sec:'reading', note:'Read it aloud, then tap 🔍 on any sentence you don\'t follow.|Léelo en voz alta y toca 🔍 en las frases que no entiendas.'},
-  {d:'Thu|Jue', task:'Speaking|Expresión oral', sec:'speaking', note:'Answer each question aloud in full sentences.|Responde a cada pregunta en voz alta con frases completas.'},
-  {d:'Fri|Vie', task:'Writing|Escritura', sec:'writing', note:'Write it without looking at the model, then compare.|Escríbelo sin mirar el modelo y luego compara.'},
-  {d:'Sat|Sáb', task:'Review quiz|Repaso', sec:'quiz', note:'Do the quiz and re-read what you got wrong.|Haz el test y repasa lo que falles.'},
-  {d:'Sun|Dom', task:'Rest day|Descanso', sec:null, note:'Blitz only.|Solo el Blitz.'},
+  {d:'Day 1|Día 1', task:'Grammar note|Gramática', sec:'grammar', note:'Read it twice, then do the drills in Blitz.|Léela dos veces y haz los ejercicios del Blitz.'},
+  {d:'Day 2|Día 2', task:'Dialogue|Diálogo', sec:'dialogue', note:'Listen without the text first, answer, then listen again reading along.|Escucha primero sin el texto, responde y vuelve a escuchar leyendo.'},
+  {d:'Day 3|Día 3', task:'Reading|Lectura', sec:'reading', note:'Read it aloud, then tap 🔍 on any sentence you don\'t follow.|Léelo en voz alta y toca 🔍 en las frases que no entiendas.'},
+  {d:'Day 4|Día 4', task:'Speaking|Expresión oral', sec:'speaking', note:'Answer each question aloud in full sentences.|Responde a cada pregunta en voz alta con frases completas.'},
+  {d:'Day 5|Día 5', task:'Writing|Escritura', sec:'writing', note:'Write it without looking at the model, then compare.|Escríbelo sin mirar el modelo y luego compara.'},
+  {d:'Day 6|Día 6', task:'Review quiz|Repaso', sec:'quiz', note:'Do the quiz and re-read what you got wrong.|Haz el test y repasa lo que falles.'},
+  {d:'Day 7|Día 7', task:'Rest day|Descanso', sec:null, note:'Blitz only.|Solo el Blitz.'},
 ];
 
 const LISTENING_NOTE = 'Listen to this week\'s dialogue again, or 5 minutes of Basque radio or EITB in the background.|Vuelve a escuchar el diálogo de la semana, o 5 minutos de radio en euskera o EITB de fondo.';
